@@ -1,0 +1,1 @@
+"""BoardLog desktop chess recorder."""
