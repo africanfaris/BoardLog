@@ -1,69 +1,46 @@
 # BoardLog
 
-<img align="right" width="258" src="docs/panel.png" alt="BoardLog showing a knight move, the evaluation and a three-move score sheet">
+<img align="right" width="222" src="docs/panel.png" alt="After 3...e5, BoardLog suggests taking the pawn with the knight on f3">
 
-BoardLog turns a visible chessboard into a PGN file on Windows. It reads the board from a single window, checks each change against legal moves and asks a local Stockfish process to evaluate the position.
+[**Download for Windows x64**](https://github.com/africanfaris/BoardLog/releases/latest/download/BoardLog-windows-x64.zip) · [Release notes and checksum](https://github.com/africanfaris/BoardLog/releases/latest)
 
-The gold arrow marks the suggested move. Clicks pass through it to the board. BoardLog never moves the pieces.
+BoardLog saves your Roblox chess games as PGNs, even when the game has no export button. It reads the board from the game window and runs Stockfish 19 on your PC.
 
-Designed for practice against computer opponents and for reviewing games. Close BoardLog before playing people online. See the fair play policies for [Chess.com](https://www.chess.com/legal/fair-play) and [Lichess](https://lichess.org/page/fair-play).
+In the screenshot, Black just played `3...e5`. Stockfish suggests taking the pawn with the knight on f3. You can click straight through the gold arrow, and BoardLog records whichever move you play.
 
-## Run on Windows
+## First game
 
-1. Download **BoardLog-windows-x64.zip** from [Releases](https://github.com/africanfaris/BoardLog/releases/latest).
-2. Extract the entire folder to a writable location.
-3. Open **BoardLog.exe**. Keep the engine and the `_internal` folder beside it.
-
-The portable build includes Stockfish 19 and the Python runtime. It is unsigned.
+1. Unzip the whole folder somewhere you can save files. Open **BoardLog.exe**. Python and Stockfish come with it.
+2. Start a game against a bot. Pick **Roblox** in the top right and keep all 64 squares in view. A steady overhead camera works best.
+3. Play a move and check **Last move**. Click **Games** to open the folder with your PGNs.
 
 <br clear="right">
 
-## Record a game
+The score is in pawns. Positive numbers favor White, even when you're playing Black. Turn off **Arrow** to keep recording without a hint on the board.
 
-Use the switch in the top right to choose a source. Start with all 64 squares visible and leave the window unminimized.
+## Review a game in the browser
 
-| Source | Setup |
-| --- | --- |
-| Roblox | Use a steady, overhead view of a standard board. For a new piece set, start from the normal opening position. |
-| Browser | Open [Chess.com Analysis](https://www.chess.com/analysis) or [Lichess Analysis](https://lichess.org/analysis) with the default 2D pieces. Keep the board tab active. Tested in Brave. |
+Switch to **Browser** and open [Chess.com Analysis](https://www.chess.com/analysis) or [Lichess Analysis](https://lichess.org/analysis). Keep that tab active and use the default 2D pieces. Browser tracking was tested in Brave.
 
-**Board setup** lets you mark the four outside corners of the playing squares, clockwise from the top left. Check the grid before selecting **Use board**. For unfamiliar pieces, enable **Learn starting pieces** only when all 32 pieces are on their original squares. Set **Black at bottom** if the board is reversed.
+Try taking back a move and playing a different one. BoardLog saves the new line in a separate PGN, so you can compare both versions afterward.
 
-**Sync** starts a fresh record from the visible position. Choose your orientation and the side to move. A single image cannot establish castling rights, en passant rights or the prior move count. Starting from move one preserves that history.
+Use BoardLog for bot practice and analysis. Close it before playing people online. See the fair play rules for [Chess.com](https://www.chess.com/legal/fair-play) and [Lichess](https://lichess.org/page/fair-play).
 
-**Games** opens the local PGN folder. Scores are in pawns from White's perspective. A positive score favors White.
+## When the board changes
 
-## How tracking works
+One of the first bugs showed up during a Roblox cutscene. The board went in green and came back brown, with Black's knight already on f6. BoardLog missed the move.
 
-The reader waits for a stable position before updating the game. If frames are missing, it searches up to four half-moves for a unique legal continuation. When it cannot resolve the move order, it clears the suggestion instead of guessing. Moving cameras, overlapping pieces, custom animations and results panels can obscure a move.
+**Give it a moment before pressing Sync.** Once the board settles, BoardLog checks whether a sequence of up to four legal half-moves explains the change. Sometimes two move orders fit equally well. Play `1. Nf3 d5 2. Nc3` or `1. Nc3 d5 2. Nf3` and you get the same position. If BoardLog can't tell which happened, it hides the arrow.
 
-Frames are processed in memory. Game records, diagnostic logs and custom piece calibration stay in the local folder and are ignored by Git.
+- **Wrong board or unfamiliar pieces?** Open **Board setup** in Roblox mode. Click the four outer corners of the playing grid clockwise from the top left. Check the grid, then choose **Use board**. Only select **Learn starting pieces** when all 32 pieces are on their starting squares. Select **Black at bottom** if needed.
+- **Right board, wrong move history?** Use **Sync** to start a new record from the visible position. Set the orientation and whose turn it is. Starting from move one is best when castling or en passant matters, since a screenshot alone can't tell you whether either is legal.
 
-## Development
+If you [report a missed move](https://github.com/africanfaris/BoardLog/issues/new), include the game or site, the last move BoardLog got right, and what happened next. A screenshot cropped to the board helps.
 
-Use 64-bit Python 3.12 with Tk on Windows. Run these commands from the checkout in PowerShell.
+## Under the hood
 
-```powershell
-python scripts/setup.py
-.\.venv\Scripts\python.exe -m boardlog
-```
+BoardLog processes frames in memory. PGNs, logs and custom piece settings stay on your PC. The portable build is unsigned.
 
-Setup creates a virtual environment, installs the pinned dependencies and downloads the [official Stockfish 19 Windows build](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19). It checks both the archive and the extracted executable against pinned SHA-256 digests. You can also place the matching executable at `stockfish.exe` before setup.
+[Build and test on Windows](docs/development.md) · [Move recovery](boardlog/reader.py) · [Recording tests](tests/test_recording.py)
 
-### Tests and packaging
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m pip install pyinstaller==6.22.3
-.\.venv\Scripts\python.exe scripts/build_windows.py
-```
-
-The build writes a portable ZIP and `SHA256SUMS.txt` to `dist`. To verify a download, compare its digest with the release checksum.
-
-```powershell
-Get-FileHash .\BoardLog-windows-x64.zip -Algorithm SHA256
-```
-
-## Third-party components
-
-[Stockfish 19](https://github.com/official-stockfish/Stockfish/tree/sf_19) runs as a separate UCI engine. Its [authors](docs/Stockfish-Authors.txt) and [GPLv3 license](docs/Stockfish-License.txt) are included. The portable build also contains [python-chess](https://github.com/niklasf/python-chess), OpenCV, NumPy, Pillow, pywin32 and windows-capture. See `notices` in the download for dependency licenses.
+[Stockfish 19](https://github.com/official-stockfish/Stockfish/tree/sf_19) runs as a separate UCI engine. Its [authors](docs/Stockfish-Authors.txt) and [GPLv3 license](docs/Stockfish-License.txt) are included. The portable build also includes [python-chess](https://github.com/niklasf/python-chess), OpenCV, NumPy, Pillow, pywin32 and windows-capture. Dependency licenses are in `notices` in the download.
